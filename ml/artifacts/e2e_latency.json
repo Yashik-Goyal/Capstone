@@ -1,0 +1,8 @@
+{
+ "http_ms_median": 83.4696479998911,
+ "http_ms_p95": 102.98892850016726,
+ "http_ms_max": 106.02717200004008,
+ "payload_bytes": 25025,
+ "n": 23,
+ "server_ms_median": 67.05
+}

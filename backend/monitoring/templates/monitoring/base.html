@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Bio-Digital Twin{% endblock %}</title>
+<style>
+  :root {
+    --surface: #ffffff; --surface-2: #f5f7fa; --border: #e3e7ec;
+    --text: #191919; --text-2: #666666;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+    --good: #0a7d2c; --good-bg: #e7f5ea; --warn: #9a5b00; --warn-bg: #fff4e0;
+    --crit: #c62828; --crit-bg: #fdeaea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--text); background: var(--surface-2); }
+  header { background: #12263f; color: #fff; padding: 10px 24px; display: flex; align-items: center; gap: 16px; }
+  header a { color: #cfe0f5; text-decoration: none; }
+  header .brand { font-weight: 700; font-size: 16px; color: #fff; }
+  header .spacer { flex: 1; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .grid { display: grid; gap: 16px; }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: 2fr 1fr; }
+  @media (max-width: 900px) { .cols-4, .cols-2, .cols-3 { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .tile .label { color: var(--text-2); font-size: 12px; }
+  .tile .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .unit { font-size: 13px; color: var(--text-2); font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+           font-size: 12px; font-weight: 600; }
+  .badge.Low, .badge.Normal, .badge.Online { color: var(--good); background: var(--good-bg); }
+  .badge.Moderate, .badge.Warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.High, .badge.Abnormal { color: var(--crit); background: var(--crit-bg); }
+  .badge.Offline { color: var(--text-2); background: var(--surface-2); }
+  .badge.Low::before, .badge.Normal::before, .badge.Online::before { content: "\2713"; }
+  .badge.Moderate::before, .badge.Warn::before { content: "!"; }
+  .badge.High::before, .badge.Abnormal::before { content: "\26A0"; }
+  .muted { color: var(--text-2); }
+  .btn { display: inline-block; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+         background: var(--surface); color: var(--text); text-decoration: none; font-size: 13px; cursor: pointer; }
+  .btn.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  .disclaimer { font-size: 12px; color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 8px 12px; }
+  a { color: var(--series-1); }
+  svg text { font-family: inherit; }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header>
+  <span class="brand">Bio-Digital Twin</span>
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <a href="{% url 'admin:index' %}">Admin</a>
+  <span class="spacer"></span>
+  {% if user.is_authenticated %}
+    <span>{{ user.username }}</span>
+    <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}
+      <button class="btn" type="submit">Log out</button></form>
+  {% endif %}
+</header>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,309 @@
+{% extends "monitoring/base.html" %}
+{% block head %}
+<style>
+  .live-panel { border-left: 4px solid var(--series-1); margin-bottom: 22px; }
+  .live-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .verdict-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 14px;
+                 background: var(--surface-2); border-radius: 8px; margin-bottom: 12px; }
+  .verdict-main { font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+  .verdict-main.Normal { color: var(--good); }
+  .verdict-main.Abnormal { color: var(--crit); }
+  .progress-wrap { background: var(--border); height: 6px; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { background: var(--series-1); height: 100%; width: 0%; transition: width 0.3s ease; }
+  .shap-mini { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; }
+  .shap-chip { padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card live-panel" id="live-panel">
+  <div class="live-header">
+    <h1 style="margin:0">Live Hardware &amp; ML Prediction</h1>
+    <span class="badge Offline" id="live-conn">Checking hardware...</span>
+    <span class="muted" id="live-device-meta"></span>
+    <span style="flex:1"></span>
+    <a class="btn" id="live-wave-link" href="http://localhost:8765" target="_blank" rel="noopener">Live Waveforms (8765)</a>
+    <a class="btn primary" id="live-session-link" href="#" style="display:none">Open Live Session</a>
+  </div>
+  <div id="live-body" class="muted">Waiting for live readings from ESP32 receiver...</div>
+</div>
+
+<h1>Patients</h1>
+<div class="grid cols-2" id="patients-grid">
+{% for row in patients %}
+  {% with p=row.patient t=row.twin %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0">{{ p.code }}{% if p.display_name %} - {{ p.display_name }}{% endif %}</h2>
+      {% if t.latest_risk %}<span class="badge {{ t.latest_risk }}">{{ t.latest_risk }} risk</span>{% endif %}
+    </div>
+    <p class="muted" style="margin:4px 0 10px">{{ t.segments }} segments &middot; {{ t.monitored_minutes }} min monitored
+      {% if row.active %}&middot; <a href="{% url 'session-page' row.active.pk %}">live session #{{ row.active.pk }}</a>{% endif %}</p>
+    {% if t.current %}
+    <table>
+      <tr><th>Twin state</th><th>Current</th><th>Personal baseline</th></tr>
+      <tr><td>Heart rate</td><td class="num">{{ t.current.heart_rate|floatformat:0 }} bpm</td><td class="num">{{ t.baseline.heart_rate|floatformat:0|default:"building..." }}</td></tr>
+      <tr><td>SpO2</td><td class="num">{{ t.current.spo2|floatformat:0|default:"-" }} %</td><td class="num">{{ t.baseline.spo2|floatformat:0|default:"-" }}</td></tr>
+      <tr><td>Respiration</td><td class="num">{{ t.current.respiration_rate|floatformat:0|default:"-" }} /min</td><td class="num">{{ t.baseline.respiration_rate|floatformat:0|default:"-" }}</td></tr>
+      <tr><td>Abnormal beats</td><td class="num">{% widthratio t.current.abnormal_burden 1 100 %} %</td><td class="num">{% if t.baseline %}{% widthratio t.baseline.abnormal_burden 1 100 %} %{% else %}-{% endif %}</td></tr>
+    </table>
+    {% for d in t.deviations %}<p class="disclaimer" style="margin:8px 0 0">Deviation: {{ d.text }}</p>{% endfor %}
+    {% endif %}
+  </div>
+  {% endwith %}
+{% empty %}
+  <div class="card">No patients yet. Create one in <a href="{% url 'admin:index' %}">Admin</a> or run <code>python manage.py seed_demo</code>.</div>
+{% endfor %}
+</div>
+
+<h1 style="margin-top:28px">Recent sessions</h1>
+<div class="card">
+<table>
+  <thead><tr><th>#</th><th>Patient</th><th>Source</th><th>Status</th><th>Started</th><th>Segments</th><th>Latest risk</th><th></th></tr></thead>
+  <tbody id="sessions-tbody">
+  {% for s in sessions %}
+  <tr><td>{{ s.pk }}</td><td>{{ s.patient.code }}</td><td>{{ s.get_source_display }}</td><td>{{ s.status }}</td>
+      <td>{{ s.started_at|date:"d M H:i" }}</td><td class="num">{{ s.segment_count }}</td>
+      <td>{% if s.latest_risk %}<span class="badge {{ s.latest_risk }}">{{ s.latest_risk }}</span>{% endif %}</td>
+      <td><a href="{% url 'session-page' s.pk %}">Open</a> &middot; <a href="{% url 'api-session-report' s.pk %}">PDF</a></td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">No sessions yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h1 style="margin-top:28px">Devices</h1>
+<div class="card">
+<table>
+  <thead><tr><th>Device</th><th>Patient</th><th>Firmware</th><th>Last seen</th><th>Battery</th><th>RSSI</th></tr></thead>
+  <tbody id="devices-tbody">
+  {% for d in devices %}
+  <tr><td>{{ d.device_id }}</td><td>{{ d.patient.code|default:"unassigned" }}</td><td>{{ d.firmware_version|default:"-" }}</td>
+      <td>{{ d.last_seen|date:"d M H:i:s"|default:"never" }}</td>
+      <td class="num">{% if d.last_battery_v %}{{ d.last_battery_v|floatformat:2 }} V{% else %}-{% endif %}</td>
+      <td class="num">{{ d.last_rssi|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No devices registered.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="disclaimer" style="margin-top:20px">Research prototype - outputs are monitoring estimates, not medical diagnoses.</p>
+
+<script>
+const LIVE_API = "{% url 'api-live-status' %}";
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmt(v, d=0) { return (v === null || v === undefined) ? "-" : Number(v).toFixed(d); }
+function fmtTime(iso) {
+  if (!iso) return "never";
+  const dt = new Date(iso);
+  return isNaN(dt) ? iso : dt.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+}
+function fmtShortDate(iso) {
+  if (!iso) return "-";
+  const dt = new Date(iso);
+  return isNaN(dt) ? iso : dt.toLocaleDateString([], {day: "2-digit", month: "short"}) + " " + dt.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+}
+
+function pickLiveDevice(devices) {
+  if (!devices || !devices.length) return null;
+  return devices.find(d => d.online) ||
+         devices.find(d => d.device_id === "bdt-node-01") ||
+         devices.find(d => d.latest_segment) ||
+         devices[0];
+}
+
+function renderLivePanel(data) {
+  const dev = pickLiveDevice(data.devices);
+  const conn = document.getElementById("live-conn");
+  const meta = document.getElementById("live-device-meta");
+  const sessLink = document.getElementById("live-session-link");
+  const waveLink = document.getElementById("live-wave-link");
+  const body = document.getElementById("live-body");
+
+  if (!dev) {
+    conn.className = "badge Offline";
+    conn.textContent = "No device registered";
+    meta.textContent = "";
+    sessLink.style.display = "none";
+    body.innerHTML = `<p class="muted">Run <code>python manage.py setup_live_bridge</code> and start <code>bdt_server.py</code>.</p>`;
+    return;
+  }
+
+  const live = dev.live || null;
+  const seg = dev.latest_segment || null;
+  const isConnected = live ? !!live.connected : !!dev.online;
+
+  if (isConnected) {
+    conn.className = "badge Online";
+    conn.textContent = "ESP32 Live";
+  } else if (dev.online) {
+    conn.className = "badge Warn";
+    conn.textContent = "Receiver Online";
+  } else {
+    conn.className = "badge Offline";
+    conn.textContent = "Offline";
+  }
+
+  const pCode = dev.patient ? dev.patient.code : "unassigned";
+  meta.textContent = `${dev.device_id} \u00b7 Patient ${pCode}` + (dev.last_seen ? ` \u00b7 Last seen ${fmtTime(dev.last_seen)}` : "");
+
+  if (live && live.receiver_url) {
+    waveLink.href = live.receiver_url;
+  }
+  if (dev.session && dev.session.id) {
+    sessLink.href = `/sessions/${dev.session.id}/`;
+    sessLink.style.display = "inline-block";
+  } else {
+    sessLink.style.display = "none";
+  }
+
+  let html = "";
+  if (seg) {
+    const label = seg.rhythm_label || "Normal";
+    const conf = (seg.rhythm_confidence * 100).toFixed(1);
+    html += `<div class="verdict-box">
+      <div>
+        <div class="muted" style="font-size:12px">Latest ML Prediction (${fmtTime(seg.created_at)})</div>
+        <div class="verdict-main ${esc(label)}">${esc(label.toUpperCase())}</div>
+      </div>
+      <div><span class="badge ${esc(label)}">${esc(label)} \u00b7 ${conf}% conf</span></div>
+      <div><span class="badge ${esc(seg.risk_level)}">${esc(seg.risk_level)} risk \u00b7 score ${seg.risk_score}</span></div>
+      <div class="muted">Beats: <strong>${seg.abnormal_beats}/${seg.beats_analysed}</strong> abnormal (${fmt(seg.abnormal_burden * 100, 1)}%) &middot; ${fmt(seg.processing_ms, 0)} ms</div>
+    </div>`;
+  } else {
+    html += `<div class="verdict-box"><div class="muted">No analyzed 10s ECG segment yet for ${esc(dev.device_id)}.</div></div>`;
+  }
+
+  if (live) {
+    const bufS = Number(live.ml_buffer_s || 0);
+    const segS = Number(live.ml_segment_s || 10);
+    const pct = Math.max(0, Math.min(100, (bufS / segS) * 100));
+    const hrEcg = live.hr_ecg ?? (seg ? seg.heart_rate : null);
+    const hrPpg = live.hr_ppg ?? (seg ? seg.heart_rate_ppg : null);
+    const spo2 = (live.finger && live.spo2_est !== null && live.spo2_est !== undefined) ? live.spo2_est : (seg ? seg.spo2 : null);
+    const rr = live.breath_rate ?? (seg ? seg.respiration_rate : null);
+    const batt = (live.battery_v !== null && live.battery_v !== undefined && live.battery_v < 2.5) ? "USB" : (live.battery_v ? `${fmt(live.battery_v, 2)} V` : "-");
+
+    html += `<div class="grid cols-4" style="margin-bottom:10px">
+      <div class="card tile"><div class="label">ECG Heart Rate</div><div class="value">${fmt(hrEcg)} <span class="unit">bpm</span></div></div>
+      <div class="card tile"><div class="label">PPG Heart Rate</div><div class="value">${fmt(hrPpg)} <span class="unit">bpm</span></div></div>
+      <div class="card tile"><div class="label">SpO2 (MAX30102)</div><div class="value">${fmt(spo2)} <span class="unit">%</span></div></div>
+      <div class="card tile"><div class="label">Respiration / Power</div><div class="value">${fmt(rr)} <span class="unit">/min \u00b7 ${esc(batt)}</span></div></div>
+    </div>`;
+
+    if (live.leads_off) {
+      html += `<p class="disclaimer" style="margin:6px 0">ECG leads off detected on hardware \u2014 attach electrodes to capture a clean 10 s segment.</p>`;
+    } else if (live.ml_state === "rejected" || live.ml_state === "error") {
+      html += `<p class="disclaimer" style="margin:6px 0">Last 10 s segment alert: ${esc(live.ml_detail || live.ml_state)}</p>`;
+    }
+    const simList = [];
+    if (live.sensor_mode) {
+      for (const [k, info] of Object.entries(live.sensor_mode)) {
+        if (info && info.mode === "simulated") {
+          simList.push(`${k.toUpperCase()} (${info.reason || "fallback"})`);
+        }
+      }
+    }
+    const simNote = simList.length ? ` \u00b7 Auto-normal fallback: ${simList.join(", ")}` : "";
+    html += `<div class="muted" style="font-size:12px">10 s ML window buffer: ${bufS.toFixed(1)} / ${segS.toFixed(0)} s ${live.finger ? "\u00b7 Finger on MAX30102" : "\u00b7 No finger on MAX30102"}${esc(simNote)}</div>
+      <div class="progress-wrap"><div class="progress-fill" style="width:${pct.toFixed(0)}%"></div></div>`;
+  } else if (dev.quality_events && dev.quality_events.length) {
+    const qe = dev.quality_events[0];
+    html += `<p class="disclaimer" style="margin:6px 0">Latest quality notice (${fmtTime(qe.created_at)}): ${esc(qe.code)} \u2014 ${esc(qe.message)}</p>`;
+  }
+
+  if (seg && seg.explanation && seg.explanation.top_features && seg.explanation.top_features.length) {
+    html += `<div class="shap-mini"><span class="muted">Top SHAP drivers:</span>`;
+    seg.explanation.top_features.slice(0, 4).forEach(f => {
+      const sign = f.shap > 0 ? "+" : "";
+      const col = f.shap > 0 ? "var(--crit)" : "var(--good)";
+      html += `<span class="shap-chip"><strong>${esc(f.feature)}</strong> <span style="color:${col}">${sign}${f.shap.toFixed(3)}</span></span>`;
+    });
+    html += `</div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+function renderPatients(patients) {
+  const grid = document.getElementById("patients-grid");
+  if (!patients || !patients.length) return;
+  grid.innerHTML = patients.map(row => {
+    const t = row.twin || {};
+    const cur = t.current || null;
+    const base = t.baseline || null;
+    const riskBadge = t.latest_risk ? `<span class="badge ${esc(t.latest_risk)}">${esc(t.latest_risk)} risk</span>` : "";
+    const activeLink = row.active_session_id ? ` &middot; <a href="/sessions/${row.active_session_id}/">live session #${row.active_session_id}</a>` : "";
+    let tbl = "";
+    if (cur) {
+      const abnCur = cur.abnormal_burden !== null && cur.abnormal_burden !== undefined ? (cur.abnormal_burden * 100).toFixed(0) : "-";
+      const abnBase = base && base.abnormal_burden !== null && base.abnormal_burden !== undefined ? (base.abnormal_burden * 100).toFixed(0) + " %" : "-";
+      tbl = `<table>
+        <tr><th>Twin state</th><th>Current</th><th>Personal baseline</th></tr>
+        <tr><td>Heart rate</td><td class="num">${fmt(cur.heart_rate)} bpm</td><td class="num">${base && base.heart_rate !== null ? fmt(base.heart_rate) : "building..."}</td></tr>
+        <tr><td>SpO2</td><td class="num">${fmt(cur.spo2)} %</td><td class="num">${base && base.spo2 !== null ? fmt(base.spo2) : "-"}</td></tr>
+        <tr><td>Respiration</td><td class="num">${fmt(cur.respiration_rate)} /min</td><td class="num">${base && base.respiration_rate !== null ? fmt(base.respiration_rate) : "-"}</td></tr>
+        <tr><td>Abnormal beats</td><td class="num">${abnCur} %</td><td class="num">${abnBase}</td></tr>
+      </table>`;
+    }
+    const devs = (t.deviations || []).map(d => `<p class="disclaimer" style="margin:8px 0 0">Deviation: ${esc(d.text)}</p>`).join("");
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0">${esc(row.code)}${row.display_name ? " - " + esc(row.display_name) : ""}</h2>
+        ${riskBadge}
+      </div>
+      <p class="muted" style="margin:4px 0 10px">${t.segments || 0} segments &middot; ${t.monitored_minutes || 0} min monitored${activeLink}</p>
+      ${tbl}${devs}
+    </div>`;
+  }).join("");
+}
+
+function renderSessions(sessions) {
+  const tb = document.getElementById("sessions-tbody");
+  if (!sessions) return;
+  if (!sessions.length) {
+    tb.innerHTML = `<tr><td colspan="8" class="muted">No sessions yet.</td></tr>`;
+    return;
+  }
+  const srcLabel = {device: "ESP32 device", api: "API upload", replay: "MIT-BIH replay"};
+  tb.innerHTML = sessions.map(s => {
+    const risk = s.latest_risk ? `<span class="badge ${esc(s.latest_risk)}">${esc(s.latest_risk)}</span>` : "";
+    return `<tr><td>${s.id}</td><td>${esc(s.patient.code)}</td><td>${esc(srcLabel[s.source] || s.source)}</td><td>${esc(s.status)}</td>
+      <td>${esc(fmtShortDate(s.started_at))}</td><td class="num">${s.segment_count}</td><td>${risk}</td>
+      <td><a href="/sessions/${s.id}/">Open</a> &middot; <a href="/api/v1/sessions/${s.id}/report/">PDF</a></td></tr>`;
+  }).join("");
+}
+
+function renderDevices(devices) {
+  const tb = document.getElementById("devices-tbody");
+  if (!devices) return;
+  if (!devices.length) {
+    tb.innerHTML = `<tr><td colspan="6" class="muted">No devices registered.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = devices.map(d => {
+    const batt = d.last_battery_v !== null && d.last_battery_v !== undefined ? (d.last_battery_v < 2.5 ? "USB" : fmt(d.last_battery_v, 2) + " V") : "-";
+    const dot = d.online ? `<span class="badge Online" style="margin-left:6px">live</span>` : "";
+    return `<tr><td>${esc(d.device_id)}${dot}</td><td>${esc(d.patient ? d.patient.code : "unassigned")}</td>
+      <td>${esc(d.firmware_version || "-")}</td><td>${esc(fmtTime(d.last_seen))}</td>
+      <td class="num">${esc(batt)}</td><td class="num">${d.last_rssi ?? "-"}</td></tr>`;
+  }).join("");
+}
+
+async function refreshLive() {
+  try {
+    const r = await fetch(LIVE_API, {credentials: "same-origin", cache: "no-store"});
+    if (!r.ok) return;
+    const data = await r.json();
+    renderLivePanel(data);
+    renderPatients(data.patients);
+    renderSessions(data.sessions);
+    renderDevices(data.devices);
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+refreshLive();
+setInterval(refreshLive, 2000);
+</script>
+{% endblock %}

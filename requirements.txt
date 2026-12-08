@@ -1,0 +1,15 @@
+Django>=6.0,<7
+djangorestframework>=3.16
+numpy>=2.0
+scipy>=1.14
+pandas>=2.2
+scikit-learn>=1.6
+xgboost>=3.0
+shap>=0.50
+neurokit2>=0.2.10
+wfdb>=4.1
+joblib>=1.4
+matplotlib>=3.9
+reportlab>=4.2
+pytest>=8
+pytest-django>=4.9

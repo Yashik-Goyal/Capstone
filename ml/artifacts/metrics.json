@@ -1,0 +1,417 @@
+{
+  "generated": "2026-11-28T15:17:20+00:00",
+  "dataset": {
+    "records": 48,
+    "subjects": 47,
+    "beats": 101361,
+    "normal": 90549,
+    "abnormal": 10812,
+    "aami_counts": {
+      "F": 802,
+      "N": 90549,
+      "S": 2777,
+      "V": 7233
+    },
+    "train_records": [
+      "100",
+      "101",
+      "102",
+      "103",
+      "106",
+      "107",
+      "108",
+      "109",
+      "111",
+      "112",
+      "113",
+      "114",
+      "115",
+      "116",
+      "117",
+      "118",
+      "121",
+      "122",
+      "124",
+      "201",
+      "202",
+      "205",
+      "208",
+      "209",
+      "210",
+      "214",
+      "215",
+      "217",
+      "219",
+      "220",
+      "221",
+      "222",
+      "223",
+      "228",
+      "230",
+      "233"
+    ],
+    "test_records": [
+      "104",
+      "105",
+      "119",
+      "123",
+      "200",
+      "203",
+      "207",
+      "212",
+      "213",
+      "231",
+      "232",
+      "234"
+    ],
+    "train_beats": 75606,
+    "test_beats": 25755,
+    "train_abnormal": 6655,
+    "test_abnormal": 4157
+  },
+  "cv": {
+    "Logistic Regression": {
+      "precision": {
+        "mean": 0.558,
+        "std": 0.2527
+      },
+      "recall": {
+        "mean": 0.8452,
+        "std": 0.1599
+      },
+      "specificity": {
+        "mean": 0.9247,
+        "std": 0.0673
+      },
+      "f1": {
+        "mean": 0.6292,
+        "std": 0.2003
+      },
+      "roc_auc": {
+        "mean": 0.9669,
+        "std": 0.0165
+      }
+    },
+    "Random Forest": {
+      "precision": {
+        "mean": 0.7174,
+        "std": 0.1807
+      },
+      "recall": {
+        "mean": 0.7902,
+        "std": 0.1673
+      },
+      "specificity": {
+        "mean": 0.9729,
+        "std": 0.0167
+      },
+      "f1": {
+        "mean": 0.7285,
+        "std": 0.1344
+      },
+      "roc_auc": {
+        "mean": 0.9571,
+        "std": 0.0254
+      }
+    },
+    "XGBoost": {
+      "precision": {
+        "mean": 0.668,
+        "std": 0.2006
+      },
+      "recall": {
+        "mean": 0.7877,
+        "std": 0.1724
+      },
+      "specificity": {
+        "mean": 0.9689,
+        "std": 0.0183
+      },
+      "f1": {
+        "mean": 0.7037,
+        "std": 0.1664
+      },
+      "roc_auc": {
+        "mean": 0.9339,
+        "std": 0.0811
+      }
+    }
+  },
+  "test": {
+    "Logistic Regression": {
+      "default": {
+        "accuracy": 0.8419,
+        "precision": 0.5072,
+        "recall": 0.7238,
+        "specificity": 0.8646,
+        "f1": 0.5964,
+        "roc_auc": 0.8877,
+        "pr_auc": 0.7024,
+        "threshold": 0.5,
+        "confusion": {
+          "tn": 18674,
+          "fp": 2924,
+          "fn": 1148,
+          "tp": 3009
+        }
+      },
+      "tuned": {
+        "accuracy": 0.8872,
+        "precision": 0.6616,
+        "recall": 0.6166,
+        "specificity": 0.9393,
+        "f1": 0.6383,
+        "roc_auc": 0.8877,
+        "pr_auc": 0.7024,
+        "threshold": 0.8981,
+        "confusion": {
+          "tn": 20287,
+          "fp": 1311,
+          "fn": 1594,
+          "tp": 2563
+        }
+      },
+      "fit_seconds": 0.183
+    },
+    "Random Forest": {
+      "default": {
+        "accuracy": 0.9107,
+        "precision": 0.7187,
+        "recall": 0.7344,
+        "specificity": 0.9447,
+        "f1": 0.7265,
+        "roc_auc": 0.8724,
+        "pr_auc": 0.7625,
+        "threshold": 0.5,
+        "confusion": {
+          "tn": 20403,
+          "fp": 1195,
+          "fn": 1104,
+          "tp": 3053
+        }
+      },
+      "tuned": {
+        "accuracy": 0.9173,
+        "precision": 0.7744,
+        "recall": 0.688,
+        "specificity": 0.9614,
+        "f1": 0.7287,
+        "roc_auc": 0.8724,
+        "pr_auc": 0.7625,
+        "threshold": 0.5926,
+        "confusion": {
+          "tn": 20765,
+          "fp": 833,
+          "fn": 1297,
+          "tp": 2860
+        }
+      },
+      "fit_seconds": 23.0892
+    },
+    "XGBoost": {
+      "default": {
+        "accuracy": 0.9044,
+        "precision": 0.6994,
+        "recall": 0.7147,
+        "specificity": 0.9409,
+        "f1": 0.707,
+        "roc_auc": 0.8657,
+        "pr_auc": 0.7634,
+        "threshold": 0.5,
+        "confusion": {
+          "tn": 20321,
+          "fp": 1277,
+          "fn": 1186,
+          "tp": 2971
+        }
+      },
+      "tuned": {
+        "accuracy": 0.911,
+        "precision": 0.7735,
+        "recall": 0.6344,
+        "specificity": 0.9643,
+        "f1": 0.6971,
+        "roc_auc": 0.8657,
+        "pr_auc": 0.7634,
+        "threshold": 0.7853,
+        "confusion": {
+          "tn": 20826,
+          "fp": 772,
+          "fn": 1520,
+          "tp": 2637
+        }
+      },
+      "fit_seconds": 1.1698
+    }
+  },
+  "rf_threshold": 0.5926,
+  "per_class_rf": {
+    "N": {
+      "n": 21598,
+      "flagged_abnormal": 0.0386
+    },
+    "S": {
+      "n": 1598,
+      "flagged_abnormal": 0.4368
+    },
+    "V": {
+      "n": 2194,
+      "flagged_abnormal": 0.9398
+    },
+    "F": {
+      "n": 365,
+      "flagged_abnormal": 0.274
+    }
+  },
+  "ablation": {
+    "Logistic Regression": {
+      "morphology_only": 0.8438,
+      "all_features": 0.8877
+    },
+    "Random Forest": {
+      "morphology_only": 0.8117,
+      "all_features": 0.8724
+    },
+    "XGBoost": {
+      "morphology_only": 0.817,
+      "all_features": 0.8657
+    }
+  },
+  "normalisation_ablation": {
+    "Logistic Regression": {
+      "raw": {
+        "precision": 0.5272,
+        "recall": 0.7606,
+        "specificity": 0.8687,
+        "f1": 0.6227,
+        "roc_auc": 0.8914
+      },
+      "normalised": {
+        "precision": 0.5072,
+        "recall": 0.7238,
+        "specificity": 0.8646,
+        "f1": 0.5964,
+        "roc_auc": 0.8877
+      }
+    },
+    "Random Forest": {
+      "raw": {
+        "precision": 0.4091,
+        "recall": 0.7469,
+        "specificity": 0.7924,
+        "f1": 0.5287,
+        "roc_auc": 0.8011
+      },
+      "normalised": {
+        "precision": 0.7187,
+        "recall": 0.7344,
+        "specificity": 0.9447,
+        "f1": 0.7265,
+        "roc_auc": 0.8724
+      }
+    },
+    "XGBoost": {
+      "raw": {
+        "precision": 0.3789,
+        "recall": 0.7234,
+        "specificity": 0.7718,
+        "f1": 0.4973,
+        "roc_auc": 0.8043
+      },
+      "normalised": {
+        "precision": 0.6994,
+        "recall": 0.7147,
+        "specificity": 0.9409,
+        "f1": 0.707,
+        "roc_auc": 0.8657
+      }
+    }
+  },
+  "latency_ms": {
+    "rf_single_beat": 11.2842,
+    "rf_batch_12_beats": 10.7925
+  },
+  "shap_global": {
+    "rr_ratio": 0.1865,
+    "prev_rr": 0.1134,
+    "std_amplitude": 0.0937,
+    "kurtosis": 0.0344,
+    "min_amplitude": 0.027,
+    "next_rr": 0.0266,
+    "skewness": 0.0265,
+    "max_amplitude": 0.0256,
+    "peak_to_peak": 0.0256,
+    "local_rr_mean": 0.0167,
+    "mean_amplitude": 0.0064
+  },
+  "shap_local_example": {
+    "record": "200",
+    "symbol": "V",
+    "p_abnormal": 0.9912,
+    "top": [
+      {
+        "feature": "rr_ratio",
+        "value": 0.8664,
+        "shap": 0.1244
+      },
+      {
+        "feature": "std_amplitude",
+        "value": 0.2207,
+        "shap": 0.1161
+      },
+      {
+        "feature": "prev_rr",
+        "value": 0.5583,
+        "shap": 0.0857
+      },
+      {
+        "feature": "skewness",
+        "value": -1.3982,
+        "shap": 0.0405
+      },
+      {
+        "feature": "peak_to_peak",
+        "value": 1.2685,
+        "shap": 0.0397
+      }
+    ]
+  },
+  "detector_in_loop": {
+    "qrs_sensitivity": 0.9789,
+    "qrs_ppv": 0.9828,
+    "beats_classified": 25203,
+    "metrics_default": {
+      "accuracy": 0.8952,
+      "precision": 0.6516,
+      "recall": 0.6926,
+      "specificity": 0.9323,
+      "f1": 0.6715,
+      "roc_auc": 0.8575,
+      "pr_auc": 0.7189,
+      "threshold": 0.5,
+      "confusion": {
+        "tn": 19863,
+        "fp": 1443,
+        "fn": 1198,
+        "tp": 2699
+      }
+    },
+    "metrics_tuned": {
+      "accuracy": 0.9031,
+      "precision": 0.7048,
+      "recall": 0.6425,
+      "specificity": 0.9508,
+      "f1": 0.6722,
+      "roc_auc": 0.8575,
+      "pr_auc": 0.7189,
+      "threshold": 0.5926,
+      "confusion": {
+        "tn": 20257,
+        "fp": 1049,
+        "fn": 1393,
+        "tp": 2504
+      }
+    }
+  },
+  "model_file_mb": 6.1884
+}

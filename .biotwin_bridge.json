@@ -1,0 +1,6 @@
+{
+  "api_url": "http://127.0.0.1:8000/api/v1/ingest/",
+  "device_id": "bdt-node-01",
+  "device_key": "TA0d8Nypk98OqWG49j9iPKM8FnZPV_mv",
+  "patient_code": "P-001"
+}
